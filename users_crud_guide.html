@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>คู่มืออธิบายไฟล์ User CRUD</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #15302e;
+        --paper: #f4efe6;
+        --paper-2: #ece4d6;
+        --teal: #0f6e64;
+        --teal-deep: #0a4f48;
+        --amber: #d98324;
+        --amber-soft: #f0b860;
+        --red: #b8423a;
+        --green: #3f8a52;
+        --line: #d8cdb9;
+        --mono: "JetBrains Mono", monospace;
+        --body: "IBM Plex Sans Thai", sans-serif;
+        --display: "Kanit", sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: var(--body);
+        background:
+          radial-gradient(circle at 12% 8%, #faf6ee 0%, transparent 45%),
+          radial-gradient(circle at 88% 92%, #efe7d6 0%, transparent 50%),
+          var(--paper);
+        color: var(--ink);
+        line-height: 1.7;
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+      }
+      .wrap {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 0 24px;
+        position: relative;
+        z-index: 1;
+      }
+
+      header {
+        padding: 72px 0 44px;
+      }
+      .kicker {
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        color: var(--amber);
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 22px;
+      }
+      .kicker::before {
+        content: "";
+        width: 34px;
+        height: 2px;
+        background: var(--amber);
+      }
+      h1 {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: clamp(2.1rem, 5.5vw, 3.3rem);
+        line-height: 1.12;
+        color: var(--teal-deep);
+        letter-spacing: -0.01em;
+      }
+      .lede {
+        margin-top: 22px;
+        font-size: 1.06rem;
+        max-width: 640px;
+        color: #3a544f;
+      }
+
+      /* FLOW */
+      .flow {
+        background: var(--teal-deep);
+        border-radius: 18px;
+        padding: 30px 28px;
+        margin: 30px 0 56px;
+        color: #dff0ed;
+        box-shadow: 0 24px 50px -28px rgba(10, 79, 72, 0.7);
+      }
+      .flow h2 {
+        font-family: var(--display);
+        font-size: 1.05rem;
+        color: #fff;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .flow h2 span {
+        background: var(--amber);
+        color: #fff;
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-weight: 700;
+      }
+      .flow-grid {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .fnode {
+        flex: 1;
+        min-width: 130px;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1.5px solid rgba(255, 255, 255, 0.18);
+        border-radius: 12px;
+        padding: 14px 16px;
+        position: relative;
+      }
+      .fnode .ff {
+        font-family: var(--mono);
+        font-size: 0.82rem;
+        color: var(--amber-soft);
+        font-weight: 700;
+        margin-bottom: 3px;
+      }
+      .fnode .fd {
+        font-size: 0.86rem;
+        color: #cfe4e0;
+      }
+      .fnode.hub {
+        background: var(--amber);
+        border-color: var(--amber);
+      }
+      .fnode.hub .ff {
+        color: #fff;
+      }
+      .fnode.hub .fd {
+        color: #fff8ef;
+      }
+      .farrow {
+        align-self: center;
+        color: var(--amber-soft);
+        font-size: 1.2rem;
+        font-family: var(--mono);
+      }
+
+      /* FILE SECTION */
+      .file {
+        margin-bottom: 56px;
+      }
+      .file-head {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 8px;
+        flex-wrap: wrap;
+      }
+      .file-tag {
+        font-family: var(--mono);
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: #fff;
+        background: var(--teal);
+        padding: 8px 16px;
+        border-radius: 10px;
+        box-shadow: 4px 4px 0 var(--amber-soft);
+      }
+      .file-role {
+        font-family: var(--display);
+        font-weight: 600;
+        font-size: 1.15rem;
+        color: var(--teal-deep);
+      }
+      .crud-badge {
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        padding: 4px 10px;
+        border-radius: 999px;
+        text-transform: uppercase;
+      }
+      .b-read {
+        background: #e0eef9;
+        color: #2563a8;
+      }
+      .b-create {
+        background: #e3f3e7;
+        color: var(--green);
+      }
+      .b-update {
+        background: #fbeede;
+        color: #a8631a;
+      }
+      .b-delete {
+        background: #f7e3e1;
+        color: var(--red);
+      }
+      .file-desc {
+        margin: 14px 0 18px;
+        color: #3a544f;
+      }
+
+      /* ANNOTATED CODE */
+      .code {
+        background: #13201f;
+        border-radius: 14px;
+        overflow: hidden;
+        margin: 6px 0;
+        box-shadow: 0 18px 38px -24px rgba(0, 0, 0, 0.6);
+        border: 1px solid #24403d;
+      }
+      .code-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 11px 16px;
+        background: #0e1a19;
+        border-bottom: 1px solid #24403d;
+      }
+      .code-top .fname {
+        font-family: var(--mono);
+        font-size: 0.74rem;
+        color: #8fb5b0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .code-top .fname::before {
+        content: "";
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--amber);
+        box-shadow:
+          14px 0 0 #56a89e,
+          28px 0 0 #3a514e;
+      }
+      pre {
+        padding: 16px 18px;
+        overflow-x: auto;
+        margin: 0;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.82rem;
+        line-height: 1.9;
+        color: #d6e6e3;
+      }
+      .c-key {
+        color: #f0b860;
+        font-weight: 700;
+      }
+      .c-type {
+        color: #6fd0c2;
+      }
+      .c-str {
+        color: #e89b6a;
+      }
+      .c-var {
+        color: #9ad0ff;
+      }
+      .c-com {
+        color: #5a8a82;
+        font-style: italic;
+      }
+      .ln {
+        color: #3f5b58;
+        user-select: none;
+      }
+      /* inline annotation chip */
+      .anno {
+        display: inline-block;
+        font-family: var(--body);
+        font-size: 0.72rem;
+        color: #0a4f48;
+        background: var(--amber-soft);
+        padding: 0 7px;
+        border-radius: 5px;
+        margin-left: 8px;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+
+      /* explain list */
+      .explain {
+        background: #fff;
+        border: 1.5px solid var(--line);
+        border-radius: 14px;
+        padding: 6px 22px;
+        margin-top: 16px;
+      }
+      .explain .erow {
+        padding: 14px 0;
+        border-bottom: 1px dashed var(--line);
+        display: flex;
+        gap: 14px;
+      }
+      .explain .erow:last-child {
+        border-bottom: none;
+      }
+      .explain .ekey {
+        font-family: var(--mono);
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--teal);
+        flex-shrink: 0;
+        width: 140px;
+      }
+      .explain .etxt {
+        font-size: 0.93rem;
+        color: #3a544f;
+      }
+      .explain .etxt code {
+        font-family: var(--mono);
+        font-size: 0.85em;
+        background: var(--paper-2);
+        padding: 1px 6px;
+        border-radius: 4px;
+        color: var(--teal-deep);
+      }
+
+      /* notes */
+      .note {
+        border-radius: 13px;
+        padding: 16px 20px;
+        margin: 18px 0 0;
+        border-left: 5px solid;
+        font-size: 0.94rem;
+      }
+      .note .tag {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 0.92rem;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 4px;
+      }
+      .note.fix {
+        background: #e3f3e7;
+        border-color: var(--green);
+      }
+      .note.fix .tag {
+        color: var(--green);
+      }
+      .note.warn {
+        background: #fbeee2;
+        border-color: var(--amber);
+      }
+      .note.warn .tag {
+        color: #a8631a;
+      }
+      .note code {
+        font-family: var(--mono);
+        font-size: 0.85em;
+        background: rgba(0, 0, 0, 0.06);
+        padding: 1px 6px;
+        border-radius: 4px;
+      }
+      .diff-bad {
+        color: var(--red);
+        text-decoration: line-through;
+        font-family: var(--mono);
+        font-size: 0.85em;
+      }
+      .diff-good {
+        color: var(--green);
+        font-weight: 700;
+        font-family: var(--mono);
+        font-size: 0.85em;
+      }
+
+      footer {
+        padding: 46px 0 70px;
+        text-align: center;
+        border-top: 2px dashed var(--line);
+        margin-top: 20px;
+      }
+      footer .box {
+        background: var(--teal-deep);
+        color: #dff0ed;
+        border-radius: 16px;
+        padding: 26px 30px;
+        margin-bottom: 22px;
+        text-align: left;
+      }
+      footer .box h3 {
+        font-family: var(--display);
+        color: #fff;
+        font-size: 1.25rem;
+        margin-bottom: 10px;
+      }
+      footer small {
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        color: #7a8c88;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <span class="kicker">Library System · Users Module</span>
+        <h1>อธิบายไฟล์จัดการ User<br />ทีละบรรทัด</h1>
+        <p class="lede">
+          4 ไฟล์นี้ทำงานร่วมกันเป็นวงจร CRUD — <b>C</b>reate เพิ่ม, <b>R</b>ead
+          อ่าน, <b>U</b>pdate แก้, <b>D</b>elete ลบ ทั้งหมดคุยกับตาราง
+          <code style="font-family: var(--mono)">users</code> ที่เราสร้างไว้แล้ว
+        </p>
+      </header>
+
+      <!-- FLOW -->
+      <div class="flow">
+        <h2><span>FLOW</span> 4 ไฟล์เชื่อมกันยังไง</h2>
+        <div class="flow-grid">
+          <div class="fnode hub">
+            <div class="ff">index.php</div>
+            <div class="fd">หน้าหลัก โชว์ทุก user + ปุ่มไปหน้าอื่น</div>
+          </div>
+          <div class="farrow">→</div>
+          <div class="fnode">
+            <div class="ff">add.php</div>
+            <div class="fd">กรอกฟอร์ม → เพิ่ม user ใหม่</div>
+          </div>
+          <div class="fnode">
+            <div class="ff">edit.php</div>
+            <div class="fd">โหลดข้อมูลเดิม → แก้ → บันทึก</div>
+          </div>
+          <div class="fnode">
+            <div class="ff">delete.php</div>
+            <div class="fd">รับ id → ลบ → เด้งกลับ</div>
+          </div>
+        </div>
+        <p style="margin-top: 16px; font-size: 0.9rem; color: #bcdad4">
+          ทุกหน้า เมื่อทำเสร็จจะ
+          <code style="font-family: var(--mono); color: var(--amber-soft)"
+            >header("Location: index.php")</code
+          >
+          เด้งกลับหน้าหลักเสมอ
+        </p>
+      </div>
+
+      <!-- FILE 1: index -->
+      <section class="file">
+        <div class="file-head">
+          <span class="file-tag">index.php</span>
+          <span class="file-role">หน้ารายชื่อ User</span>
+          <span class="crud-badge b-read">Read</span>
+        </div>
+        <p class="file-desc">
+          ดึง user ทั้งหมดจากตารางมาแสดงเป็นตาราง พร้อมลิงก์ Edit / Delete
+          ของแต่ละแถว เป็นหน้าตั้งต้นที่เปิดเข้ามาเจอก่อน
+        </p>
+        <div class="code">
+          <div class="code-top"><span class="fname">users/index.php</span></div>
+          <pre><code><span class="ln">1 </span><span class="c-key">include</span>(<span class="c-str">"../config/db.php"</span>);          <span class="anno">เชื่อมต่อฐานข้อมูล</span>
+<span class="ln">2 </span><span class="c-var">$sql</span> = <span class="c-str">"SELECT * FROM users"</span>;          <span class="anno">ดึงทุกแถวจากตาราง users</span>
+<span class="ln">3 </span><span class="c-var">$result</span> = <span class="c-key">mysqli_query</span>(<span class="c-var">$conn</span>, <span class="c-var">$sql</span>);  <span class="anno">สั่งให้รันคำสั่ง</span>
+<span class="ln">4 </span>
+<span class="ln">5 </span><span class="c-key">while</span>(<span class="c-var">$row</span> = <span class="c-key">mysqli_fetch_assoc</span>(<span class="c-var">$result</span>)){  <span class="anno">วนทีละแถว</span>
+<span class="ln">6 </span>   <span class="c-com">// แสดง $row['id'], $row['fullname'] ... ในตาราง</span>
+<span class="ln">7 </span>   <span class="c-com">// สร้างลิงก์ edit.php?id=.. และ delete.php?id=..</span>
+<span class="ln">8 </span>}</code></pre>
+        </div>
+        <div class="explain">
+          <div class="erow">
+            <div class="ekey">SELECT *</div>
+            <div class="etxt">
+              หมายถึง "เอาทุกคอลัมน์" ของทุกแถวในตาราง <code>users</code>
+            </div>
+          </div>
+          <div class="erow">
+            <div class="ekey">mysqli_fetch_assoc</div>
+            <div class="etxt">
+              ดึงข้อมูลออกมาทีละแถว เป็น array ที่เรียกด้วยชื่อคอลัมน์ได้ เช่น
+              <code>$row['fullname']</code>
+            </div>
+          </div>
+          <div class="erow">
+            <div class="ekey">while loop</div>
+            <div class="etxt">วนจนกว่าจะหมดทุกแถว — มีกี่ user ก็โชว์ครบ</div>
+          </div>
+        </div>
+        <div class="note fix">
+          <div class="tag"><span>🔧</span> จุดที่แก้ในไฟล์นี้</div>
+          ลบตัวอักษรขยะ <span class="diff-bad">&lt;tr&gt;aaaaaaa</span> ออก
+          เหลือแค่ <span class="diff-good">&lt;tr&gt;</span> ไม่งั้นคำว่า
+          aaaaaaa จะโผล่บนหน้าเว็บ
+        </div>
+      </section>
+
+      <!-- FILE 2: add -->
+      <section class="file">
+        <div class="file-head">
+          <span class="file-tag">add.php</span>
+          <span class="file-role">เพิ่ม User ใหม่</span>
+          <span class="crud-badge b-create">Create</span>
+        </div>
+        <p class="file-desc">
+          มีฟอร์มให้กรอก พอกด Save จะส่งข้อมูลด้วย method POST แล้วโค้ด PHP
+          ด้านบนรับค่ามา <code>INSERT</code> ลงตาราง
+        </p>
+        <div class="code">
+          <div class="code-top"><span class="fname">users/add.php</span></div>
+          <pre><code><span class="ln">1 </span><span class="c-key">if</span>(<span class="c-key">isset</span>(<span class="c-var">$_POST</span>[<span class="c-str">'save'</span>])){           <span class="anno">เช็คว่ากดปุ่ม Save มาไหม</span>
+<span class="ln">2 </span>   <span class="c-var">$fullname</span> = <span class="c-var">$_POST</span>[<span class="c-str">'fullname'</span>];     <span class="anno">รับค่าจากช่องกรอก</span>
+<span class="ln">3 </span>   <span class="c-var">$username</span> = <span class="c-var">$_POST</span>[<span class="c-str">'username'</span>];
+<span class="ln">4 </span>   <span class="c-var">$password</span> = <span class="c-var">$_POST</span>[<span class="c-str">'password'</span>];
+<span class="ln">5 </span>   <span class="c-var">$role</span>     = <span class="c-var">$_POST</span>[<span class="c-str">'role'</span>];
+<span class="ln">6 </span>   <span class="c-var">$sql</span> = <span class="c-str">"INSERT INTO users(...) VALUES(...)"</span>;  <span class="anno">สร้างคำสั่งเพิ่มข้อมูล</span>
+<span class="ln">7 </span>   <span class="c-key">mysqli_query</span>(<span class="c-var">$conn</span>, <span class="c-var">$sql</span>);          <span class="anno">รันคำสั่ง = บันทึกจริง</span>
+<span class="ln">8 </span>   <span class="c-key">header</span>(<span class="c-str">"Location: index.php"</span>);       <span class="anno">เด้งกลับหน้ารายชื่อ</span>
+<span class="ln">9 </span>}</code></pre>
+        </div>
+        <div class="explain">
+          <div class="erow">
+            <div class="ekey">$_POST['save']</div>
+            <div class="etxt">
+              ปุ่ม Save มี <code>name="save"</code> พอกดแล้วชื่อนี้จะถูกส่งมา
+              ใช้เช็คว่า "ผู้ใช้กดบันทึกแล้ว"
+            </div>
+          </div>
+          <div class="erow">
+            <div class="ekey">$_POST['fullname']</div>
+            <div class="etxt">
+              ตรงกับ <code>name="fullname"</code> ในช่อง input —
+              ชื่อต้องตรงกันถึงจะรับค่าได้
+            </div>
+          </div>
+          <div class="erow">
+            <div class="ekey">INSERT INTO</div>
+            <div class="etxt">คำสั่ง SQL สำหรับ "เพิ่มแถวใหม่" เข้าตาราง</div>
+          </div>
+        </div>
+        <div class="note fix">
+          <div class="tag"><span>✓</span> ไฟล์นี้ทำงานได้อยู่แล้ว</div>
+          ไม่มีบั๊กที่ทำให้พัง เก็บไว้เหมือนเดิมได้เลย
+          (จัดระเบียบให้อ่านง่ายขึ้นเฉย ๆ)
+        </div>
+      </section>
+
+      <!-- FILE 3: edit -->
+      <section class="file">
+        <div class="file-head">
+          <span class="file-tag">edit.php</span>
+          <span class="file-role">แก้ไข User</span>
+          <span class="crud-badge b-update">Update</span>
+        </div>
+        <p class="file-desc">
+          ทำงาน 2 จังหวะ: (1) ตอนเปิดหน้า ดึงข้อมูลเดิมของ id นั้นมาโชว์ในฟอร์ม
+          (2) ตอนกด Update ส่งค่าใหม่ไป <code>UPDATE</code> ทับ
+        </p>
+        <div class="code">
+          <div class="code-top"><span class="fname">users/edit.php</span></div>
+          <pre><code><span class="c-com">// จังหวะ 1: เปิดหน้ามาพร้อม ?id=..</span>
+<span class="c-key">if</span>(<span class="c-key">isset</span>(<span class="c-var">$_GET</span>[<span class="c-str">'id'</span>])){              <span class="anno">รับ id จาก URL</span>
+   <span class="c-var">$sql</span> = <span class="c-str">"SELECT * FROM users WHERE id='$id'"</span>;  <span class="anno">หา user คนนั้น</span>
+   <span class="c-var">$row</span> = <span class="c-key">mysqli_fetch_assoc</span>(<span class="c-var">$result</span>);  <span class="anno">เก็บไว้เติมในฟอร์ม</span>
+}
+<span class="c-com">// จังหวะ 2: กดปุ่ม Update</span>
+<span class="c-key">if</span>(<span class="c-key">isset</span>(<span class="c-var">$_POST</span>[<span class="c-str">'update'</span>])){
+   <span class="c-var">$sql</span> = <span class="c-str">"UPDATE users SET ... WHERE id='$id'"</span>;  <span class="anno">แก้ทับแถวเดิม</span>
+   <span class="c-key">header</span>(<span class="c-str">"Location: index.php"</span>);
+}</code></pre>
+        </div>
+        <div class="explain">
+          <div class="erow">
+            <div class="ekey">$_GET['id']</div>
+            <div class="etxt">
+              ค่ามาจาก URL เช่น <code>edit.php?id=5</code> — GET
+              คือค่าที่ติดมากับลิงก์
+            </div>
+          </div>
+          <div class="erow">
+            <div class="ekey">value="..."</div>
+            <div class="etxt">
+              เอาข้อมูลเดิม <code>$row['fullname']</code> มาเติมในช่อง
+              ผู้ใช้จะได้เห็นค่าปัจจุบันก่อนแก้
+            </div>
+          </div>
+          <div class="erow">
+            <div class="ekey">UPDATE ... WHERE</div>
+            <div class="etxt">
+              <code>WHERE id='$id'</code> สำคัญมาก — บอกว่าจะแก้ "แถวไหน" ถ้าลืม
+              จะแก้ทุกแถวพร้อมกัน!
+            </div>
+          </div>
+        </div>
+        <div class="note warn">
+          <div class="tag"><span>🔧</span> จุดที่แก้ในไฟล์นี้ (สำคัญ)</div>
+          เดิมเขียน
+          <span class="diff-bad">value= &lt;?= $row['fullname'] ?&gt;</span>
+          ไม่มีเครื่องหมายคำพูด ถ้าชื่อมีเว้นวรรคจะขาด<br />
+          แก้เป็น
+          <span class="diff-good">value="&lt;?= $row['fullname'] ?&gt;"</span> —
+          ใส่ <code>"</code> ครอบให้ครบทั้ง 5 ช่อง
+        </div>
+      </section>
+
+      <!-- FILE 4: delete -->
+      <section class="file">
+        <div class="file-head">
+          <span class="file-tag">delete.php</span>
+          <span class="file-role">ลบ User</span>
+          <span class="crud-badge b-delete">Delete</span>
+        </div>
+        <p class="file-desc">
+          ไฟล์นี้ไม่มีหน้าจอ — รับ id ที่ส่งมากับลิงก์ ลบแถวนั้น
+          แล้วเด้งกลับหน้ารายชื่อทันที
+        </p>
+        <div class="code">
+          <div class="code-top">
+            <span class="fname">users/delete.php</span>
+          </div>
+          <pre><code><span class="ln">1 </span><span class="c-key">if</span>(<span class="c-key">isset</span>(<span class="c-var">$_GET</span>[<span class="c-str">'id'</span>])){              <span class="anno">รับ id จากลิงก์ Delete</span>
+<span class="ln">2 </span>   <span class="c-var">$id</span> = <span class="c-var">$_GET</span>[<span class="c-str">'id'</span>];
+<span class="ln">3 </span>   <span class="c-var">$sql</span> = <span class="c-str">"DELETE FROM users WHERE id='$id'"</span>;  <span class="anno">ลบเฉพาะแถวนั้น</span>
+<span class="ln">4 </span>   <span class="c-key">mysqli_query</span>(<span class="c-var">$conn</span>, <span class="c-var">$sql</span>);
+<span class="ln">5 </span>   <span class="c-key">header</span>(<span class="c-str">"Location: index.php"</span>);       <span class="anno">เด้งกลับหน้าหลัก</span>
+<span class="ln">6 </span>}</code></pre>
+        </div>
+        <div class="explain">
+          <div class="erow">
+            <div class="ekey">DELETE FROM</div>
+            <div class="etxt">คำสั่งลบแถวออกจากตาราง</div>
+          </div>
+          <div class="erow">
+            <div class="ekey">WHERE id='$id'</div>
+            <div class="etxt">
+              ระบุว่าลบแถวไหน — เหมือน UPDATE ถ้าลืม WHERE จะลบทั้งตาราง
+            </div>
+          </div>
+        </div>
+        <div class="note fix">
+          <div class="tag"><span>✓</span> ไฟล์นี้ทำงานได้อยู่แล้ว</div>
+          ไม่มีบั๊ก ใช้ได้เลย
+        </div>
+      </section>
+
+      <!-- SECURITY NOTE -->
+      <div class="note warn" style="border-left-width: 5px">
+        <div class="tag"><span>💡</span> เกร็ดความรู้ (ไม่ต้องแก้ตอนนี้)</div>
+        โค้ดชุดนี้เอาค่าจากผู้ใช้ไปต่อใน SQL ตรง ๆ ซึ่งเสี่ยงต่อการโจมตีแบบ
+        <b>SQL Injection</b> ในงานจริงควรใช้
+        <code>prepared statement</code> (<code>mysqli_prepare</code> +
+        <code>bind_param</code>) และเก็บรหัสผ่านด้วย
+        <code>password_hash()</code> — แต่ตามโจทย์ workshop
+        ใช้แบบนี้ฝึกในห้องเรียนได้ จำไว้เป็นความรู้พอ
+      </div>
+
+      <footer>
+        <div class="box">
+          <h3>🎯 จำแกนหลัก: CRUD = 4 การกระทำ</h3>
+          <p>
+            <b>index</b> = อ่าน (Read) · <b>add</b> = เพิ่ม (Create) ·
+            <b>edit</b> = แก้ (Update) · <b>delete</b> = ลบ (Delete) —
+            ทุกหน้าจบที่เด้งกลับ index.php
+          </p>
+        </div>
+        <small>Library System Workshop · คู่มืออธิบายไฟล์ User CRUD</small>
+      </footer>
+    </div>
+  </body>
+</html>
